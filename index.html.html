@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pump House Digital Register</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>
+:root{--bg:#eef2f7;--sf:#fff;--sf2:#f6f8fb;--tx:#0f172a;--mu:#64748b;--bd:#dbe3ee;--ac:#1d4ed8;--run:#16a34a;--stb:#0284c7;--stp:#94a3b8;--flt:#dc2626;--mnt:#d97706;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1120;--sf:#121b2d;--sf2:#18233a;--tx:#e6ecf5;--mu:#93a3bb;--bd:#26344e;--ac:#60a5fa;--run:#22c55e;--stb:#38bdf8;--stp:#64748b;--flt:#f87171;--mnt:#fbbf24;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a1120;--sf:#121b2d;--sf2:#18233a;--tx:#e6ecf5;--mu:#93a3bb;--bd:#26344e;--ac:#60a5fa;--run:#22c55e;--stb:#38bdf8;--stp:#64748b;--flt:#f87171;--mnt:#fbbf24;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--tx);font-family:'IBM Plex Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums;min-height:100vh}
+.sf{background:var(--sf);border:1px solid var(--bd)}
+.mu{color:var(--mu)}
+input,select,textarea{background:var(--sf2);border:1px solid var(--bd);color:var(--tx);border-radius:8px;padding:8px 10px;width:100%;font:inherit}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+label{font-size:12px;font-weight:600;color:var(--mu);display:block;margin-bottom:4px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);font-weight:500;font-size:14px;cursor:pointer;color:var(--tx)}
+.btn:hover{background:var(--sf2)}.btn.p{background:var(--ac);border-color:var(--ac);color:#fff}.btn.p:hover{filter:brightness(1.1)}.btn.d{color:var(--flt)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.s-Running{--c:var(--run)}.s-Standby{--c:var(--stb)}.s-Stopped{--c:var(--stp)}.s-Maintenance{--c:var(--mnt)}.s-Fault{--c:var(--flt)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.pill i,.dot{background:var(--c)}.pill i{width:7px;height:7px;border-radius:50%}
+.card{cursor:pointer;border-left:5px solid var(--c);transition:transform .15s}.card:hover{transform:translateY(-2px)}
+.tab{padding:7px 14px;border-radius:8px;font-size:14px;font-weight:500;border:1px solid var(--bd);background:var(--sf);cursor:pointer}
+.tab.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.ov{position:fixed;inset:0;background:rgba(2,6,23,.55);z-index:40;display:none}.ov.show{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(640px,100%);background:var(--bg);z-index:41;overflow-y:auto;padding:16px;padding-top:calc(16px + env(safe-area-inset-top,0px));box-shadow:-10px 0 30px rgba(0,0,0,.25);animation:sl .2s ease-out}
+@keyframes sl{from{transform:translateX(30px);opacity:0}}
+.modal{position:fixed;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:90vh;overflow-y:auto;padding:20px;border-radius:14px}
+@media (prefers-reduced-motion:reduce){.drawer{animation:none}.card{transition:none}}
+</style>
+</head>
+<body>
+<header class="sticky top-0 z-30" style="background:var(--sf);border-bottom:1px solid var(--bd);top:env(safe-area-inset-top,0px)">
+ <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
+  <div class="flex items-center gap-3 mr-auto">
+   <div class="w-10 h-10 rounded-lg flex items-center justify-center text-white" style="background:var(--ac)"><i data-lucide="droplets"></i></div>
+   <div><h1 class="text-lg font-bold leading-tight">Pump House Digital Register</h1><p class="text-xs mu">44 stations &middot; motors, pumps and vacuum pumps</p></div>
+  </div>
+  <button class="btn" data-act="data"><i data-lucide="database" class="w-4 h-4"></i>Export / Backup</button>
+  <button class="btn" data-act="theme" aria-label="Toggle theme"><i data-lucide="sun-moon" class="w-4 h-4"></i></button>
+ </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 py-5">
+ <section id="kpis" class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-5"></section>
+ <div class="flex flex-wrap gap-3 items-center mb-4">
+  <div class="relative flex-1 min-w-[220px] max-w-md"><input id="q" placeholder="Search name, tag, rating or fault" style="padding-left:12px"></div>
+  <div id="tabs" class="flex flex-wrap gap-2"></div>
+  <span id="count" class="text-sm mu ml-auto"></span>
+ </div>
+ <section id="grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></section>
+ <p id="empty" class="hidden text-center mu py-16">No pump houses match this search. Clear the search or switch the filter tab.</p>
+</main>
+
+<div class="ov" id="ov"></div>
+<aside class="drawer hidden" id="drawer"></aside>
+<div class="modal sf hidden" id="modal"></div>
+
+<script>
+const TYPES=['Main Motor','Main Pump','Vacuum Pump'];
+const STATUS=['Running','Standby','Stopped','Maintenance'];
+const FAULTS=['None','Overheating','Vibration','Seal Leak','Over Current','Bearing Noise','Low Pressure','Tripped'];
+const KEY='pumphouse-register-v1';
+let S=[],filter='all',openId=null,editing=null,dataTab='csv';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const today=()=>new Date().toISOString().slice(0,10);
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+const U=(tag,type,rating,status,fault='None',last='',next='',notes='')=>({id:uid(),tag,type,rating,status,fault,last,next,notes});
+
+function seed(){
+ const a=[
+  {name:'Pump House 01',units:[
+   U('MM-01A','Main Motor','150 kW / 200 HP / 1480 RPM / 415 V','Running','None',addDays(-40),addDays(50),'Winding temperature normal. Grease bearings at next service.'),
+   U('MM-01B','Main Motor','150 kW / 200 HP / 1480 RPM / 415 V','Standby','None',addDays(-95),addDays(-5),'Insulation resistance test overdue.'),
+   U('MP-01A','Main Pump','1800 LPM / 65 m head / 1480 RPM','Running','Vibration',addDays(-30),addDays(60),'Slight vibration on DE side. Monitor weekly.'),
+   U('MP-01B','Main Pump','1800 LPM / 65 m head / 1480 RPM','Standby','None',addDays(-70),addDays(20),''),
+   U('VP-01','Vacuum Pump','7.5 kW / 10 HP / 1440 RPM / 415 V','Running','None',addDays(-15),addDays(75),'Priming time 90 seconds.')]},
+  {name:'Pump House 02',units:[
+   U('MM-02A','Main Motor','110 kW / 150 HP / 1480 RPM / 415 V','Running','None',addDays(-22),addDays(68),''),
+   U('MM-02B','Main Motor','110 kW / 150 HP / 1480 RPM / 415 V','Maintenance','None',addDays(-1),addDays(14),'Bearing replacement in progress.'),
+   U('MP-02A','Main Pump','1400 LPM / 55 m head / 1480 RPM','Running','Seal Leak',addDays(-60),addDays(10),'Gland packing leaking. Replace at next shutdown.'),
+   U('MP-02B','Main Pump','1400 LPM / 55 m head / 1480 RPM','Maintenance','None',addDays(-1),addDays(14),'Coupled with MM-02B work.'),
+   U('VP-02','Vacuum Pump','5.5 kW / 7.5 HP / 1440 RPM / 415 V','Standby','None',addDays(-50),addDays(40),'')]},
+  {name:'Pump House 03',units:[
+   U('MM-03A','Main Motor','200 kW / 270 HP / 1485 RPM / 6.6 kV','Running','None',addDays(-18),addDays(72),'Current 82% of rated.'),
+   U('MM-03B','Main Motor','200 kW / 270 HP / 1485 RPM / 6.6 kV','Running','Overheating',addDays(-80),addDays(8),'Winding temp alarm at 118 C. Check cooling fan.'),
+   U('MP-03A','Main Pump','2400 LPM / 80 m head / 1485 RPM','Running','None',addDays(-25),addDays(65),''),
+   U('MP-03B','Main Pump','2400 LPM / 80 m head / 1485 RPM','Stopped','Tripped',addDays(-45),addDays(45),'Tripped on over current. Awaiting inspection.'),
+   U('VP-03','Vacuum Pump','11 kW / 15 HP / 1450 RPM / 415 V','Standby','None',addDays(-33),addDays(57),'')]}
+ ];
+ for(let i=4;i<=44;i++)a.push({name:'Pump House '+String(i).padStart(2,'0'),units:[
+  U('MM-'+String(i).padStart(2,'0')+'A','Main Motor','','Running'),U('MM-'+String(i).padStart(2,'0')+'B','Main Motor','','Standby'),
+  U('MP-'+String(i).padStart(2,'0')+'A','Main Pump','','Running'),U('MP-'+String(i).padStart(2,'0')+'B','Main Pump','','Standby'),
+  U('VP-'+String(i).padStart(2,'0'),'Vacuum Pump','','Standby')]});
+ return a.map(s=>({id:uid(),...s}));
+}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(Array.isArray(d)&&d.length){S=d;return}}}catch(e){}S=seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+const hasFault=u=>u.fault&&u.fault.trim()&&u.fault.trim().toLowerCase()!=='none';
+const uState=u=>hasFault(u)?'Fault':u.status;
+const sState=s=>s.units.some(hasFault)?'Fault':s.units.some(u=>u.status==='Maintenance')?'Maintenance':s.units.some(u=>u.status==='Running')?'Running':'Stopped';
+const label=k=>k==='Maintenance'?'Under Maintenance':k;
+const pill=k=>`<span class="pill s-${k}"><i></i>${label(k)}</span>`;
+const overdue=u=>u.next&&u.next<today();
+
+function match(s,q){
+ if(!q)return true;q=q.toLowerCase();
+ return s.name.toLowerCase().includes(q)||s.units.some(u=>[u.tag,u.rating,u.fault,u.type,u.notes].join(' ').toLowerCase().includes(q));
+}
+function visible(){
+ const q=$('#q').value.trim();
+ return S.filter(s=>match(s,q)&&(filter==='all'||(filter==='faults'&&s.units.some(hasFault))||(filter==='maint'&&s.units.some(u=>u.status==='Maintenance'))));
+}
+
+function kpis(){
+ const all=S.flatMap(s=>s.units);
+ const run=all.filter(u=>u.status==='Running').length,stop=all.filter(u=>u.status==='Stopped').length;
+ const f=all.filter(hasFault).length,m=all.filter(u=>u.status==='Maintenance').length;
+ const k=(ic,l,v,sub,c)=>`<div class="sf rounded-xl p-4 ${c?'s-'+c:''}" style="${c?'border-left:5px solid var(--c)':''}"><div class="flex items-center justify-between mu text-sm"><span>${l}</span><i data-lucide="${ic}" class="w-4 h-4"></i></div><div class="text-3xl font-bold mt-1" style="${c?'color:var(--c)':''}">${v}</div><div class="text-xs mu mt-1">${sub}</div></div>`;
+ $('#kpis').innerHTML=k('factory','Total pump houses',S.length,all.length+' units tracked')
+  +k('play','Equipment running',run,'of '+all.length+' units','Running')
+  +k('square','Equipment stopped',stop,all.filter(u=>u.status==='Standby').length+' on standby','Stopped')
+  +k('triangle-alert','Active faults',f,S.filter(s=>s.units.some(hasFault)).length+' stations affected','Fault')
+  +k('wrench','Under maintenance',m,'units serviced now','Maintenance');
+}
+
+function tabs(){
+ const t=[['all','All pump houses'],['faults','Active faults only'],['maint','Under maintenance']];
+ $('#tabs').innerHTML=t.map(([k,l])=>`<button class="tab ${filter===k?'on':''}" data-act="tab" data-k="${k}">${l}</button>`).join('');
+}
+
+function grid(){
+ const v=visible();
+ $('#count').textContent=v.length+' of '+S.length+' shown';
+ $('#empty').classList.toggle('hidden',v.length>0);
+ $('#grid').innerHTML=v.map(s=>{
+  const st=sState(s),fc=s.units.filter(hasFault).length;
+  const by=t=>s.units.filter(u=>u.type===t);
+  const row=(t,ic)=>`<div class="flex items-center gap-2 text-sm"><i data-lucide="${ic}" class="w-4 h-4 mu"></i><span class="mu w-24">${t}s</span><span class="flex gap-1 flex-wrap">${by(t).map(u=>`<span class="dot s-${uState(u)}" title="${esc(u.tag)}: ${label(uState(u))}"></span>`).join('')||'<span class="mu text-xs">none</span>'}</span></div>`;
+  return `<article class="sf rounded-xl p-4 card s-${st}" data-act="open" data-id="${s.id}" tabindex="0" role="button" aria-label="Open ${esc(s.name)}">
+   <div class="flex items-start justify-between gap-2 mb-3"><h3 class="font-semibold">${esc(s.name)}</h3>${pill(st)}</div>
+   <div class="space-y-1.5">${row('Main Motor','zap')}${row('Main Pump','gauge')}${row('Vacuum Pump','wind')}</div>
+   <div class="flex gap-2 mt-3 text-xs">${fc?`<span class="pill s-Fault"><i></i>${fc} fault${fc>1?'s':''}</span>`:''}<span class="mu ml-auto">${s.units.length} units</span></div></article>`}).join('');
+}
+
+function render(){kpis();tabs();grid();if(openId)drawer();icons()}
+function icons(){try{lucide.createIcons()}catch(e){}}
+
+function drawer(){
+ const s=S.find(x=>x.id===openId);if(!s){closeAll();return}
+ const sec=t=>{
+  const list=s.units.filter(u=>u.type===t);
+  return `<div class="sf rounded-xl p-3 mb-3"><div class="flex items-center justify-between mb-2"><h4 class="font-semibold">${t}s <span class="mu font-normal">(${list.length})</span></h4><button class="btn" data-act="add" data-t="${t}"><i data-lucide="plus" class="w-4 h-4"></i>Add unit</button></div>
+  ${list.map(u=>{const k=uState(u);return `<div class="rounded-lg p-3 mb-2 s-${k}" style="background:var(--sf2);border-left:4px solid var(--c)">
+   <div class="flex items-start justify-between gap-2"><div><div class="font-semibold">${esc(u.tag)||'Untitled'}</div><div class="text-sm mu">${esc(u.rating)||'Rating not entered'}</div></div><div class="flex gap-1">
+    <button class="btn" data-act="edit" data-u="${u.id}" aria-label="Edit unit"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+    <button class="btn d" data-act="del" data-u="${u.id}" aria-label="Delete unit"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></div>
+   <div class="flex flex-wrap gap-2 mt-2">${pill(u.status)}${hasFault(u)?`<span class="pill s-Fault"><i></i>${esc(u.fault)}</span>`:''}${overdue(u)?'<span class="pill s-Maintenance"><i></i>Service overdue</span>':''}</div>
+   <div class="text-xs mu mt-2">Last service ${u.last||'not set'} &middot; Next due ${u.next||'not set'}</div>
+   ${u.notes?`<div class="text-sm mt-1">${esc(u.notes)}</div>`:''}</div>`}).join('')||'<p class="text-sm mu">No units yet. Add one to start tracking.</p>'}</div>`};
+ $('#drawer').innerHTML=`<div class="flex items-center gap-2 mb-4"><div class="flex-1"><label for="sn">Pump house name</label><input id="sn" value="${esc(s.name)}" style="font-weight:600;font-size:16px"></div><button class="btn" data-act="close" style="margin-top:18px" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+  <div class="mb-3">${pill(sState(s))}</div>${TYPES.map(sec).join('')}`;
+ $('#drawer').classList.remove('hidden');$('#ov').classList.add('show');
+}
+
+function unitForm(u,t){
+ editing={id:u?u.id:null,type:t};
+ const d=u||{tag:'',type:t,rating:'',status:'Running',fault:'None',last:'',next:'',notes:''};
+ $('#modal').innerHTML=`<h3 class="text-lg font-bold mb-4">${u?'Edit unit':'Add unit'}</h3>
+ <div class="grid grid-cols-2 gap-3">
+  <div><label>Equipment tag / ID</label><input id="f-tag" value="${esc(d.tag)}" placeholder="MM-01A"></div>
+  <div><label>Type</label><select id="f-type">${TYPES.map(x=>`<option ${x===d.type?'selected':''}>${x}</option>`).join('')}</select></div>
+  <div class="col-span-2"><label>Rating (kW, HP, RPM, voltage)</label><input id="f-rating" value="${esc(d.rating)}" placeholder="150 kW / 200 HP / 1480 RPM / 415 V"></div>
+  <div><label>Running status</label><select id="f-status">${STATUS.map(x=>`<option value="${x}" ${x===d.status?'selected':''}>${label(x)}</option>`).join('')}</select></div>
+  <div><label>Fault or alarm</label><input id="f-fault" list="fl" value="${esc(d.fault)}"><datalist id="fl">${FAULTS.map(x=>`<option value="${x}">`).join('')}</datalist></div>
+  <div><label>Last maintenance</label><input type="date" id="f-last" value="${d.last}"></div>
+  <div><label>Next due</label><input type="date" id="f-next" value="${d.next}"></div>
+  <div class="col-span-2"><label>Technician notes</label><textarea id="f-notes" rows="3">${esc(d.notes)}</textarea></div>
+ </div>
+ <div class="flex justify-end gap-2 mt-4"><button class="btn" data-act="mclose">Cancel</button><button class="btn p" data-act="saveunit">Save unit</button></div>`;
+ showModal();
+}
+function showModal(){$('#modal').classList.remove('hidden');$('#ov').classList.add('show');$('#ov').style.zIndex=50;icons()}
+function hideModal(){$('#modal').classList.add('hidden');$('#ov').style.zIndex=40;if(!openId)$('#ov').classList.remove('show')}
+function closeAll(){openId=null;$('#drawer').classList.add('hidden');hideModal();$('#ov').classList.remove('show')}
+
+function csv(){
+ const rows=[['Pump House','Tag','Type','Rating','Status','Fault','Last Maintenance','Next Due','Notes']];
+ S.forEach(s=>s.units.forEach(u=>rows.push([s.name,u.tag,u.type,u.rating,label(u.status),u.fault,u.last,u.next,u.notes])));
+ return rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+}
+function dataModal(msg=''){
+ const txt=dataTab==='csv'?csv():JSON.stringify(S,null,1);
+ $('#modal').innerHTML=`<h3 class="text-lg font-bold mb-3">Export and backup</h3>
+ <div class="flex gap-2 mb-3"><button class="tab ${dataTab==='csv'?'on':''}" data-act="dtab" data-k="csv">CSV / Excel</button><button class="tab ${dataTab==='json'?'on':''}" data-act="dtab" data-k="json">Backup JSON</button></div>
+ <textarea id="dt" rows="9" style="font-size:12px;font-family:ui-monospace,monospace" ${dataTab==='csv'?'readonly':''}>${esc(txt)}</textarea>
+ <div class="flex flex-wrap gap-2 mt-3"><button class="btn p" data-act="dl"><i data-lucide="download" class="w-4 h-4"></i>Download</button><button class="btn" data-act="cp"><i data-lucide="copy" class="w-4 h-4"></i>Copy</button>
+ ${dataTab==='json'?'<button class="btn" data-act="restore"><i data-lucide="upload" class="w-4 h-4"></i>Restore from text above</button><label class="btn" style="margin:0;color:var(--tx);font-size:14px">Choose file<input type="file" id="rf" accept=".json" class="hidden"></label><button class="btn d" data-act="reset">Reset to sample data</button>':''}</div>
+ <p class="text-xs mu mt-3" id="dmsg">${msg||'If the download does not start in your browser, use Copy and paste into a file. Open the CSV in Excel.'}</p>
+ <div class="flex justify-end mt-3"><button class="btn" data-act="mclose">Close</button></div>`;
+ showModal();
+ const rf=$('#rf');if(rf)rf.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#dt').value=r.result;restore()};r.readAsText(f)};
+}
+function restore(){
+ try{const d=JSON.parse($('#dt').value);if(!Array.isArray(d)||!d.every(s=>s.name&&Array.isArray(s.units)))throw 0;
+  S=d.map(s=>({id:s.id||uid(),name:s.name,units:s.units.map(u=>({...U('','Main Motor','','Running'),...u,id:u.id||uid()}))}));save();render();dataModal('Backup restored: '+S.length+' pump houses loaded.')}
+ catch(e){$('#dmsg').textContent='That text is not a valid backup. Paste the full JSON exported from this register.'}
+}
+function download(name,text,type){
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();$('#dmsg').textContent='Download requested: '+name}catch(e){$('#dmsg').textContent='Download is blocked here. Use Copy instead.'}
+}
+
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-act]');if(!el)return;
+ const a=el.dataset.act,s=S.find(x=>x.id===openId);
+ if(a==='open'){openId=el.dataset.id;drawer();icons()}
+ else if(a==='close'||(a==='mclose'&&false))closeAll();
+ else if(a==='mclose'){hideModal()}
+ else if(a==='tab'){filter=el.dataset.k;render()}
+ else if(a==='theme'){const r=document.documentElement,d=(r.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark';r.dataset.theme=d?'light':'dark'}
+ else if(a==='add')unitForm(null,el.dataset.t);
+ else if(a==='edit'){const u=s.units.find(x=>x.id===el.dataset.u);unitForm(u,u.type)}
+ else if(a==='del'){const u=s.units.find(x=>x.id===el.dataset.u);if(confirm('Delete '+(u.tag||'this unit')+' from '+s.name+'?')){s.units=s.units.filter(x=>x!==u);save();render()}}
+ else if(a==='saveunit'){
+  const d={tag:$('#f-tag').value.trim(),type:$('#f-type').value,rating:$('#f-rating').value.trim(),status:$('#f-status').value,fault:$('#f-fault').value.trim()||'None',last:$('#f-last').value,next:$('#f-next').value,notes:$('#f-notes').value.trim()};
+  if(!d.tag){$('#f-tag').focus();$('#f-tag').style.borderColor='var(--flt)';return}
+  if(editing.id){Object.assign(s.units.find(x=>x.id===editing.id),d)}else s.units.push({id:uid(),...d});
+  save();hideModal();render()}
+ else if(a==='data'){dataTab='csv';dataModal()}
+ else if(a==='dtab'){dataTab=el.dataset.k;dataModal()}
+ else if(a==='dl'){dataTab==='csv'?download('pump-house-register.csv',csv(),'text/csv'):download('pump-house-backup.json',JSON.stringify(S,null,1),'application/json')}
+ else if(a==='cp'){const t=$('#dt');t.select();navigator.clipboard.writeText(t.value).then(()=>$('#dmsg').textContent='Copied to clipboard.').catch(()=>{document.execCommand&&document.execCommand('copy');$('#dmsg').textContent='Text selected. Press Ctrl+C or long-press to copy.'})}
+ else if(a==='restore')restore();
+ else if(a==='reset'){if(confirm('Replace all data with the sample set? This cannot be undone.')){S=seed();save();render();dataModal('Sample data restored.')}}
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){if(!$('#modal').classList.contains('hidden'))hideModal();else closeAll()}
+ if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card')){e.preventDefault();e.target.click()}
+});
+document.addEventListener('input',e=>{
+ if(e.target.id==='q')grid(),icons();
+ if(e.target.id==='sn'){const s=S.find(x=>x.id===openId);if(s){s.name=e.target.value;save();kpis();grid();icons()}}
+});
+$('#ov').addEventListener('click',()=>{if(!$('#modal').classList.contains('hidden'))hideModal();else closeAll()});
+load();render();
+</script>
+</body>
+</html>
